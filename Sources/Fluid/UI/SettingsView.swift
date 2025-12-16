@@ -29,12 +29,17 @@ struct SettingsView: View {
     @Binding var pressAndHoldModeEnabled: Bool
     @Binding var enableStreamingPreview: Bool
     @Binding var copyToClipboard: Bool
-    
+
     // CRITICAL FIX: Cache default device names to avoid CoreAudio calls during view body evaluation.
     // Querying AudioDevice.getDefaultInputDevice() in the view body triggers HALSystem::InitializeShell()
     // which races with SwiftUI's AttributeGraph metadata processing and causes EXC_BAD_ACCESS crashes.
     @State private var cachedDefaultInputName: String = ""
     @State private var cachedDefaultOutputName: String = ""
+
+    // Shortcut enabled states
+    @State private var transcribeModeEnabled: Bool = SettingsStore.shared.transcribeModeShortcutEnabled
+    @State private var commandModeEnabled: Bool = SettingsStore.shared.commandModeShortcutEnabled
+    @State private var rewriteModeEnabled: Bool = SettingsStore.shared.rewriteModeShortcutEnabled
     
     let hotkeyManager: GlobalHotkeyManager?
     let menuBarManager: MenuBarManager
@@ -289,11 +294,16 @@ struct SettingsView: View {
                                         description: "Dictate text anywhere",
                                         shortcut: hotkeyShortcut,
                                         isRecording: isRecordingShortcut,
+                                        isEnabled: $transcribeModeEnabled,
                                         onChangePressed: {
                                             DebugLogger.shared.debug("Starting to record new transcribe shortcut", source: "SettingsView")
                                             isRecordingShortcut = true
                                         }
                                     )
+                                    .onChange(of: transcribeModeEnabled) { newValue in
+                                        SettingsStore.shared.transcribeModeShortcutEnabled = newValue
+                                        hotkeyManager?.updateTranscribeModeShortcutEnabled(newValue)
+                                    }
                                     
                                     Divider()
                                     
@@ -304,11 +314,16 @@ struct SettingsView: View {
                                         description: "Execute voice commands",
                                         shortcut: commandModeShortcut,
                                         isRecording: isRecordingCommandModeShortcut,
+                                        isEnabled: $commandModeEnabled,
                                         onChangePressed: {
                                             DebugLogger.shared.debug("Starting to record new command mode shortcut", source: "SettingsView")
                                             isRecordingCommandModeShortcut = true
                                         }
                                     )
+                                    .onChange(of: commandModeEnabled) { newValue in
+                                        SettingsStore.shared.commandModeShortcutEnabled = newValue
+                                        hotkeyManager?.updateCommandModeShortcutEnabled(newValue)
+                                    }
                                     
                                     Divider()
                                     
@@ -319,11 +334,16 @@ struct SettingsView: View {
                                         description: "Select text and speak how to rewrite, or write new content",
                                         shortcut: rewriteShortcut,
                                         isRecording: isRecordingRewriteShortcut,
+                                        isEnabled: $rewriteModeEnabled,
                                         onChangePressed: {
                                             DebugLogger.shared.debug("Starting to record new write mode shortcut", source: "SettingsView")
                                             isRecordingRewriteShortcut = true
                                         }
                                     )
+                                    .onChange(of: rewriteModeEnabled) { newValue in
+                                        SettingsStore.shared.rewriteModeShortcutEnabled = newValue
+                                        hotkeyManager?.updateRewriteModeShortcutEnabled(newValue)
+                                    }
                                 }
                                 .padding(12)
                                 .background(
@@ -795,13 +815,14 @@ struct SettingsView: View {
         description: String,
         shortcut: HotkeyShortcut,
         isRecording: Bool,
+        isEnabled: Binding<Bool>,
         onChangePressed: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
                 .foregroundStyle(iconColor)
                 .frame(width: 20)
-            
+
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.body)
@@ -810,9 +831,9 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            
+
             Spacer()
-            
+
             if isRecording {
                 Text("Press shortcut...")
                     .font(.caption.weight(.medium))
@@ -826,24 +847,31 @@ struct SettingsView: View {
             } else {
                 Text(shortcut.displayString)
                     .font(.caption.monospaced().weight(.medium))
+                    .foregroundStyle(isEnabled.wrappedValue ? .primary : .secondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(.quaternary.opacity(0.5))
+                            .fill(.quaternary.opacity(isEnabled.wrappedValue ? 0.5 : 0.3))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 5, style: .continuous)
                                     .stroke(.primary.opacity(0.15), lineWidth: 1)
                             )
                     )
             }
-            
+
+            Toggle("", isOn: isEnabled)
+                .toggleStyle(.switch)
+                .tint(theme.palette.accent)
+                .labelsHidden()
+                .controlSize(.small)
+
             Button("Change") {
                 onChangePressed()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .disabled(isRecording)
+            .disabled(isRecording || !isEnabled.wrappedValue)
         }
     }
 }

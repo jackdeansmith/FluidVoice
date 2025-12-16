@@ -54,6 +54,11 @@ final class SettingsStore: ObservableObject
         static let rewriteModeSelectedModel = "RewriteModeSelectedModel"
         static let rewriteModeSelectedProviderID = "RewriteModeSelectedProviderID"
         static let rewriteModeLinkedToGlobal = "RewriteModeLinkedToGlobal"
+
+        // Shortcut Enabled States
+        static let transcribeModeShortcutEnabled = "TranscribeModeShortcutEnabled"
+        static let commandModeShortcutEnabled = "CommandModeShortcutEnabled"
+        static let rewriteModeShortcutEnabled = "RewriteModeShortcutEnabled"
         
         // Model Reasoning Config Keys
         static let modelReasoningConfigs = "ModelReasoningConfigs"
@@ -239,6 +244,17 @@ final class SettingsStore: ObservableObject
         }
     }
 
+    var transcribeModeShortcutEnabled: Bool
+    {
+        get {
+            let value = defaults.object(forKey: Keys.transcribeModeShortcutEnabled)
+            return value as? Bool ?? true // Default to enabled
+        }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: Keys.transcribeModeShortcutEnabled)
+        }
+    }
 
     var pressAndHoldMode: Bool
     {
@@ -429,7 +445,19 @@ final class SettingsStore: ObservableObject
             }
         }
     }
-    
+
+    var commandModeShortcutEnabled: Bool
+    {
+        get {
+            let value = defaults.object(forKey: Keys.commandModeShortcutEnabled)
+            return value as? Bool ?? true // Default to enabled
+        }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: Keys.commandModeShortcutEnabled)
+        }
+    }
+
     var commandModeConfirmBeforeExecute: Bool
     {
         get {
@@ -466,7 +494,19 @@ final class SettingsStore: ObservableObject
             }
         }
     }
-    
+
+    var rewriteModeShortcutEnabled: Bool
+    {
+        get {
+            let value = defaults.object(forKey: Keys.rewriteModeShortcutEnabled)
+            return value as? Bool ?? true // Default to enabled
+        }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: Keys.rewriteModeShortcutEnabled)
+        }
+    }
+
     var rewriteModeSelectedModel: String?
     {
         get { defaults.string(forKey: Keys.rewriteModeSelectedModel) }

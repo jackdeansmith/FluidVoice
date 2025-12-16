@@ -10,6 +10,9 @@ final class GlobalHotkeyManager: NSObject
     private var shortcut: HotkeyShortcut
     private var commandModeShortcut: HotkeyShortcut
     private var rewriteModeShortcut: HotkeyShortcut
+    private var transcribeModeShortcutEnabled: Bool = SettingsStore.shared.transcribeModeShortcutEnabled
+    private var commandModeShortcutEnabled: Bool = SettingsStore.shared.commandModeShortcutEnabled
+    private var rewriteModeShortcutEnabled: Bool = SettingsStore.shared.rewriteModeShortcutEnabled
     private var startRecordingCallback: (() async -> Void)?
     private var stopAndProcessCallback: (() async -> Void)?
     private var commandModeCallback: (() async -> Void)?
@@ -81,22 +84,40 @@ final class GlobalHotkeyManager: NSObject
         self.shortcut = newShortcut
         DebugLogger.shared.info("Updated transcription hotkey", source: "GlobalHotkeyManager")
     }
-    
+
+    func updateTranscribeModeShortcutEnabled(_ enabled: Bool)
+    {
+        self.transcribeModeShortcutEnabled = enabled
+        DebugLogger.shared.info("Transcription shortcut \(enabled ? "enabled" : "disabled")", source: "GlobalHotkeyManager")
+    }
+
     func updateCommandModeShortcut(_ newShortcut: HotkeyShortcut)
     {
         self.commandModeShortcut = newShortcut
         DebugLogger.shared.info("Updated command mode hotkey", source: "GlobalHotkeyManager")
     }
-    
+
+    func updateCommandModeShortcutEnabled(_ enabled: Bool)
+    {
+        self.commandModeShortcutEnabled = enabled
+        DebugLogger.shared.info("Command mode shortcut \(enabled ? "enabled" : "disabled")", source: "GlobalHotkeyManager")
+    }
+
     func setRewriteModeCallback(_ callback: @escaping () async -> Void)
     {
         self.rewriteModeCallback = callback
     }
-    
+
     func updateRewriteModeShortcut(_ newShortcut: HotkeyShortcut)
     {
         self.rewriteModeShortcut = newShortcut
         DebugLogger.shared.info("Updated rewrite mode hotkey", source: "GlobalHotkeyManager")
+    }
+
+    func updateRewriteModeShortcutEnabled(_ enabled: Bool)
+    {
+        self.rewriteModeShortcutEnabled = enabled
+        DebugLogger.shared.info("Rewrite mode shortcut \(enabled ? "enabled" : "disabled")", source: "GlobalHotkeyManager")
     }
     
     func setCancelCallback(_ callback: @escaping () -> Bool)
@@ -570,20 +591,23 @@ final class GlobalHotkeyManager: NSObject
 
     private func matchesShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool
     {
+        guard transcribeModeShortcutEnabled else { return false }
         let relevantModifiers: NSEvent.ModifierFlags = modifiers.intersection([.function, .command, .option, .control, .shift])
         let shortcutModifiers = shortcut.modifierFlags.intersection([.function, .command, .option, .control, .shift])
         return keyCode == shortcut.keyCode && relevantModifiers == shortcutModifiers
     }
-    
+
     private func matchesCommandModeShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool
     {
+        guard commandModeShortcutEnabled else { return false }
         let relevantModifiers: NSEvent.ModifierFlags = modifiers.intersection([.function, .command, .option, .control, .shift])
         let shortcutModifiers = commandModeShortcut.modifierFlags.intersection([.function, .command, .option, .control, .shift])
         return keyCode == commandModeShortcut.keyCode && relevantModifiers == shortcutModifiers
     }
-    
+
     private func matchesRewriteModeShortcut(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool
     {
+        guard rewriteModeShortcutEnabled else { return false }
         let relevantModifiers: NSEvent.ModifierFlags = modifiers.intersection([.function, .command, .option, .control, .shift])
         let shortcutModifiers = rewriteModeShortcut.modifierFlags.intersection([.function, .command, .option, .control, .shift])
         return keyCode == rewriteModeShortcut.keyCode && relevantModifiers == shortcutModifiers
